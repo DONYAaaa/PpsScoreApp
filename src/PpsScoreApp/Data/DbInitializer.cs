@@ -39,6 +39,7 @@ public static class DbInitializer
 
     /// <summary>
     /// Приводит справочник кафедр к листу «Кафедры» формы ИП.
+    /// При объединении кафедр преподаватели переходят в новую кафедру с сохранением своих записей.
     /// Сопоставление по названию: совпавшим обновляются аббревиатура и зав. кафедрой,
     /// недостающие добавляются. Кафедра, которой нет в форме, удаляется только если на ней
     /// не числится ни одного преподавателя — иначе остаётся (связь Teacher → Department Restrict).
@@ -60,6 +61,16 @@ public static class DbInitializer
             .GroupBy(d => d.Name)
             .ToDictionary(g => g.Key, g => g.First());
 
+        MergeDepartments("Безопасность жизнедеятельности, физическое воспитание и спорт",
+            "Безопасность жизнедеятельности", "Физическое воспитание и спорт");
+        MergeDepartments("Экономика транспорта, учет и аудит",
+            "Бухгалтерский учет и аудит на ж.д.т.", "Экономика транспорта");
+        MergeDepartments("Строительные конструкции, материалы и графика",
+            "Здания, строительные конструкции и материалы", "Графика");
+        MergeDepartments("Психология, педагогика и управление персоналом",
+            "Социальная психология управления", "Психология и педагогика");
+        db.ChangeTracker.DetectChanges();
+
         foreach (var s in seed)
         {
             if (byName.TryGetValue(s.Name, out var cur))
@@ -78,6 +89,25 @@ public static class DbInitializer
         if (obsolete.Count > 0) db.Departments.RemoveRange(obsolete);
 
         await db.SaveChangesAsync();
+
+        void MergeDepartments(string name, params string[] oldNames)
+        {
+            foreach (var oldName in oldNames)
+            {
+                if (!byName.TryGetValue(oldName, out var old))
+                    continue;
+
+                if (!byName.TryGetValue(name, out var target))
+                {
+                    old.Name = name;
+                    byName.Add(name, old);
+                    continue;
+                }
+
+                foreach (var teacher in old.Teachers.ToList())
+                    teacher.Department = target;
+            }
+        }
     }
 
     /// <summary>

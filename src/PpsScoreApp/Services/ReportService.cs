@@ -41,6 +41,7 @@ public class ReportService
             Catalog = catalog
         };
 
+        var usesForm2026 = ScoringRules.UsesForm2026(req.AcademicYear, req.Semester);
         foreach (var t in teachers)
         {
             var tr = new TeacherReport
@@ -81,12 +82,12 @@ public class ReportService
                     });
                 }
                 block.RawSum = sEntries.Sum(e => e.Points);
-                block.CappedSum = ScoringRules.CapSection(block.RawSum);
+                block.CappedSum = ScoringRules.CapSection(section, block.RawSum, usesForm2026);
                 tr.Sections.Add(block);
             }
 
             tr.RawTotal = tr.Sections.Sum(s => s.CappedSum);
-            tr.Total = ScoringRules.CapTotal(tr.RawTotal);
+            tr.Total = ScoringRules.CapTotal(tr.RawTotal, usesForm2026);
             result.Teachers.Add(tr);
         }
 

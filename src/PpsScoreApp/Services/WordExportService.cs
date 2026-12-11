@@ -49,13 +49,13 @@ public class WordExportService
                     }
 
                     var sub = s.LimitApplied
-                        ? $"Итого по разделу (с учётом лимита 50; до лимита {s.RawSum:0.##}): {s.CappedSum:0.##}"
+                        ? $"Итого по разделу (до применения ограничений {s.RawSum:0.##}): {s.CappedSum:0.##}"
                         : $"Итого по разделу: {s.CappedSum:0.##}";
                     body.AppendChild(Para(sub, bold: true, just: JustificationValues.Right));
                     body.AppendChild(Para("", size: 8));
                 }
 
-                body.AppendChild(Para($"ИТОГО (лимит 100, не менее 0): {teacher.Total:0.##}",
+                body.AppendChild(Para($"{ScoringRules.TotalLabel(ScoringRules.UsesForm2026(report.AcademicYear, report.Semester))}: {teacher.Total:0.##}",
                     bold: true, size: 26, just: JustificationValues.Right));
             }
 

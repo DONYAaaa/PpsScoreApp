@@ -201,7 +201,7 @@ else
         @foreach (var sec in Enum.GetValues<WorkSection>())
         {
             var raw = SectionRaw(sec);
-            var capped = ScoringRules.CapSection(raw);
+            var capped = ScoringRules.CapSection(sec, raw, UsesForm2026);
             var over = capped != raw;
             <div class="total-chip @(over ? "capped" : "")" title="@sec.Title()">
                 <span class="sec-num">Раздел @((int)sec)</span>
@@ -217,7 +217,7 @@ else
         }
         @{
             var rawTotal = RawGrandTotal();
-            var total = ScoringRules.CapTotal(rawTotal);
+            var total = ScoringRules.CapTotal(rawTotal, UsesForm2026);
             var overTotal = rawTotal != total;
         }
         <div class="total-chip grand @(overTotal ? "capped" : "")">
@@ -254,7 +254,7 @@ else
                 var secRows = rows.Where(r => r.Wt.Section == sec).ToList();
                 if (secRows.Count == 0) { continue; }
                 var raw = SectionRaw(sec);
-                var capped = ScoringRules.CapSection(raw);
+                var capped = ScoringRules.CapSection(sec, raw, UsesForm2026);
                 <tr class="section-row">
                     <td colspan="4">
                         <span class="sec-title-text">@sec.FullTitle()</span>
@@ -446,7 +446,9 @@ else
     private void OpenInfo(WorkType wt, string text)
     {
         infoTitle = $"п. {wt.FullNumber}. {wt.Title}";
-        infoText = text;
+        infoText = UsesForm2026 && wt.FullNumber == "1.13"
+            ? "За каждое нарушение вычитается 5 баллов. Укажите суммарное отрицательное значение. Подытог учебно-методической работы не может быть меньше нуля."
+            : text;
         infoScores = BuildScoreLines(wt);
     }
 
@@ -594,24 +596,27 @@ else
     {
         decimal sum = 0;
         foreach (var sec in Enum.GetValues<WorkSection>())
-            sum += ScoringRules.CapSection(SectionRaw(sec));
+            sum += ScoringRules.CapSection(sec, SectionRaw(sec), UsesForm2026);
         return sum;
     }
 
-    private decimal GrandTotal() => ScoringRules.CapTotal(RawGrandTotal());
+    private bool UsesForm2026 => ScoringRules.UsesForm2026(academicYear, semester);
+
+    private decimal GrandTotal() => ScoringRules.CapTotal(RawGrandTotal(), UsesForm2026);
 
     private void ShowSectionLimit(decimal raw, decimal capped)
     {
         infoTitle = "Лимит раздела";
-        infoText = $"По каждому разделу засчитывается не более {ScoringRules.SectionCap:0.##} баллов.\n" +
-                   $"Набрано: {raw:0.##}, к зачёту: {capped:0.##}.\n" +
-                   $"Превышение ({raw - capped:0.##}) не учитывается.";
+        infoText = (raw < capped
+            ? "Подытог учебно-методической работы не может быть меньше нуля.\n"
+            : $"В этом разделе засчитывается не более {ScoringRules.SectionCap:0.##} баллов.\n") +
+            $"Набрано: {raw:0.##}, к зачёту: {capped:0.##}.";
     }
 
     private void ShowTotalLimit(decimal raw, decimal total)
     {
         infoTitle = "Лимит итога";
-        infoText = $"Итоговая сумма ограничена {ScoringRules.TotalCap:0.##} баллами и не может быть меньше {ScoringRules.TotalFloor:0.##}.\n" +
+        infoText = $"Итоговая сумма ограничена {ScoringRules.TotalCap:0.##} баллами{(UsesForm2026 ? "" : $" и не может быть меньше {ScoringRules.TotalFloor:0.##}")}.\n" +
                    $"Набрано: {raw:0.##}, к зачёту: {total:0.##}.";
     }
 

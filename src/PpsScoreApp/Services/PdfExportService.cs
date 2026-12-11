@@ -66,13 +66,13 @@ public class PdfExportService
 
                                 table.Cell().ColumnSpan(3).Padding(3).AlignRight()
                                     .Text(s.LimitApplied
-                                        ? $"Итого по разделу (лимит 50; до лимита {s.RawSum:0.##}):"
+                                        ? $"Итого по разделу (до применения ограничений {s.RawSum:0.##}):"
                                         : "Итого по разделу:").SemiBold();
                                 table.Cell().Padding(3).AlignRight().Text(s.CappedSum.ToString("0.##")).SemiBold();
                             }
 
                             table.Cell().ColumnSpan(3).Background("#FFF6DC").Padding(4).AlignRight()
-                                .Text("ИТОГО (лимит 100, не менее 0):").Bold();
+                                .Text($"{ScoringRules.TotalLabel(ScoringRules.UsesForm2026(report.AcademicYear, report.Semester))}:").Bold();
                             table.Cell().Background("#FFF6DC").Padding(4).AlignRight()
                                 .Text(t.Total.ToString("0.##")).Bold();
                         });

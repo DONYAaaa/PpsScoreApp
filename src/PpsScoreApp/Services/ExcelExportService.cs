@@ -90,6 +90,7 @@ public class ExcelExportService
 
         // объединения ячейки «№» по группам подпунктов — применяются после вывода всех строк
         var numberMerges = new List<(int from, int to)>();
+        var rangesWithoutCaps = new List<(WorkSection section, int first, int last)>();
 
         // разделы и виды работ
         foreach (WorkSection sec in Enum.GetValues<WorkSection>())
@@ -153,6 +154,13 @@ public class ExcelExportService
 
                 r++;
             }
+
+            var last = r - 1;
+            var first = r - types.Count;
+            // В БН учебно-методический раздел по формуле бланка заканчивается на п. 1.15.
+            if (sec == WorkSection.UchebnoMetodicheskaya && types[^1].Number == "16")
+                last--;
+            rangesWithoutCaps.Add((sec, first, last));
         }
 
         foreach (var (from, to) in numberMerges)
@@ -181,9 +189,29 @@ public class ExcelExportService
         // подпись зав. кафедрой
         // в подписи — полное название кафедры, как в бланке; аббревиатура идёт только в имя листа
         ws.Cell(r, 1).Value = $"Зав. кафедрой «{deptName}» ____________________ {headName}";
-        ws.Range(r, 1, r, lastCol).Merge();
+        MergeStyled(ws, r, 1, r, lastCol, wrap: true);
+        ws.Row(r).Height = 32;
         ws.Cell(r, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
         int lastRow = r;
+
+        if (ScoringRules.UsesForm2026(report.AcademicYear, report.Semester))
+        {
+            // В оригинале расчётный блок расположен за пределами области печати.
+            int rawRow = lastRow + 2;
+            ws.Cell(rawRow, 2).Value = "Учебно-методическая работа БН";
+            ws.Cell(rawRow + 1, 2).Value = "Научно-исследовательская работа БН";
+            ws.Cell(rawRow + 2, 2).Value = "Итого БН";
+
+            for (int col = FirstTeacherCol; col <= lastCol; col++)
+            {
+                var letter = ws.Column(col).ColumnLetter();
+                var sums = rangesWithoutCaps.ToDictionary(range => range.section,
+                    range => $"SUM({letter}{range.first}:{letter}{range.last})");
+                ws.Cell(rawRow, col).FormulaA1 = sums.GetValueOrDefault(WorkSection.UchebnoMetodicheskaya, "0");
+                ws.Cell(rawRow + 1, col).FormulaA1 = sums.GetValueOrDefault(WorkSection.NauchnoIssledovatelskaya, "0");
+                ws.Cell(rawRow + 2, col).FormulaA1 = string.Join("+", sums.Values.DefaultIfEmpty("0"));
+            }
+        }
 
         // ширины
         ws.Column(1).Width = 5;

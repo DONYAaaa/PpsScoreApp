@@ -150,14 +150,14 @@ else
                         <tr class="subtotal-row">
                             <td colspan="3" class="num">
                                 @(s.LimitApplied
-                                    ? $"Итого по разделу (лимит 50; до лимита {s.RawSum:0.##}):"
+                                    ? $"Итого по разделу (до применения ограничений {s.RawSum:0.##}):"
                                     : "Итого по разделу:")
                             </td>
                             <td class="num">@s.CappedSum.ToString("0.##")</td>
                         </tr>
                     }
                     <tr class="grand-row">
-                        <td colspan="3" class="num">ИТОГО (лимит 100, не менее 0):</td>
+                        <td colspan="3" class="num">@(ScoringRules.TotalLabel(ScoringRules.UsesForm2026(report.AcademicYear, report.Semester))):</td>
                         <td class="num">@t.Total.ToString("0.##")</td>
                     </tr>
                 </tbody>
