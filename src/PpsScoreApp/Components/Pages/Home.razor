@@ -299,8 +299,8 @@ else
                         </td>
                         <td class="num">@RefPoints(row.Wt)</td>
                         <td>
-                            <input type="number" step="1" class="control narrow"
-                                   @bind="row.Value" @bind:after="() => AutoSaveRow(row)" />
+                            <input type="number" step="1" min="@(-MaxRowPoints)" max="@MaxRowPoints" class="control narrow"
+                                   @bind:get="row.Value" @bind:set="value => SavePoints(row, value)" />
                         </td>
                         <td class="num">@RowPoints(row).ToString("0.##")</td>
                         <td class="comment-cell">
@@ -527,20 +527,26 @@ else
         loaded = true;
     }
 
+    private int rowsLoadVersion;
+
     private async Task LoadRows()
     {
+        var version = ++rowsLoadVersion;
+        var teacherId = selectedTeacherId;
+        var year = academicYear;
+        var sem = semester;
         saveMessage = null;
         rows = new();
-        if (selectedTeacherId == 0) { isCompleted = false; return; }
+        isCompleted = false;
+        if (teacherId == 0) return;
 
         await using var db = await DbFactory.CreateDbContextAsync();
         var entries = await db.WorkEntries
             .Include(e => e.WorkFiles)
-            .Where(e => e.TeacherId == selectedTeacherId
-                        && e.AcademicYear == academicYear
-                        && e.Semester == semester)
+            .Where(e => e.TeacherId == teacherId && e.AcademicYear == year && e.Semester == sem)
             .ToListAsync();
 
+        var loadedRows = new List<Row>();
         foreach (var wt in workTypes.OrderBy(w => w.Section).ThenBy(w => w.DisplayOrder))
         {
             var es = entries.Where(e => e.WorkTypeId == wt.Id).OrderBy(e => e.Id).ToList();
@@ -559,10 +565,14 @@ else
                     .ToList();
             }
 
-            rows.Add(row);
+            loadedRows.Add(row);
         }
 
-        isCompleted = await Completion.IsCompletedAsync(selectedTeacherId, academicYear, semester);
+        var completed = await Completion.IsCompletedAsync(teacherId, year, sem);
+        if (version != rowsLoadVersion) return;
+
+        rows = loadedRows;
+        isCompleted = completed;
     }
 
     private async Task OnTeacherChanged(ChangeEventArgs e)
@@ -629,10 +639,32 @@ else
         _ => ""
     };
 
-    // ---- автосохранение одной строки (при уходе с поля) ----
-    private async Task AutoSaveRow(Row row)
+    // WorkEntry.Points хранится как decimal(6,2), а ввод принимает целые числа.
+    private const int MaxRowPoints = 9999;
+
+    private async Task SavePoints(Row row, int value)
     {
-        if (selectedTeacherId == 0) return;
+        if (!rows.Contains(row)) return;
+        if (value is < -MaxRowPoints or > MaxRowPoints)
+        {
+            saveMessage = $"Допустимый диапазон баллов от −{MaxRowPoints} до {MaxRowPoints}.";
+            return;
+        }
+
+        var previous = row.Value;
+        row.Value = value;
+        if (!await AutoSaveRow(row))
+            row.Value = previous;
+    }
+
+    // ---- автосохранение одной строки (при уходе с поля) ----
+    private async Task<bool> AutoSaveRow(Row row)
+    {
+        if (selectedTeacherId == 0 || !rows.Contains(row)) return false;
+        var teacherId = selectedTeacherId;
+        var year = academicYear;
+        var sem = semester;
+        var teacherName = TeacherName();
         try
         {
             await using var db = await DbFactory.CreateDbContextAsync();
@@ -648,9 +680,9 @@ else
                 {
                     entry = new WorkEntry
                     {
-                        TeacherId = selectedTeacherId,
-                        AcademicYear = academicYear,
-                        Semester = semester,
+                        TeacherId = teacherId,
+                        AcademicYear = year,
+                        Semester = sem,
                         CreatedAt = DateTime.UtcNow
                     };
                     db.WorkEntries.Add(entry);
@@ -700,7 +732,7 @@ else
                     .ToList();
 
                 Audit.Log(await CurrentUser(),
-                    $"Показатель п. {row.Wt.FullNumber} = {entry.Points:0.##} б. — «{TeacherName()}», {academicYear}, {semester} сем.");
+                    $"Показатель п. {row.Wt.FullNumber} = {entry.Points:0.##} б. — «{teacherName}», {year}, {sem} сем.");
             }
             else
             {
@@ -712,7 +744,7 @@ else
                     await RemoveEntries(db, ids);
                     await db.SaveChangesAsync();
                     Audit.Log(await CurrentUser(),
-                        $"Очищен показатель п. {row.Wt.FullNumber} — «{TeacherName()}», {academicYear}, {semester} сем.");
+                        $"Очищен показатель п. {row.Wt.FullNumber} — «{teacherName}», {year}, {sem} сем.");
                 }
                 row.EntryId = null;
                 row.ExtraEntryIds.Clear();
@@ -721,11 +753,13 @@ else
                 row.RemoveFileIds.Clear();
             }
 
-            saveMessage = "Сохранено";
+            if (rows.Contains(row)) saveMessage = "Сохранено";
+            return true;
         }
         catch (Exception ex)
         {
-            saveMessage = "Ошибка автосохранения: " + ex.Message;
+            if (rows.Contains(row)) saveMessage = "Ошибка автосохранения: " + ex.Message;
+            return false;
         }
     }
 
