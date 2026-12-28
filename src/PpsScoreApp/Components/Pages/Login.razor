@@ -14,8 +14,11 @@
             <input class="control" name="login" autocomplete="username" required autofocus />
         </div>
         <div class="field">
-            <label>Пароль</label>
-            <input class="control" name="password" type="password" autocomplete="current-password" required />
+            <label for="login-password">Пароль</label>
+            <div class="login-password-field">
+                <input id="login-password" class="control" name="password" type="password" autocomplete="current-password" required />
+                <button class="btn" type="button" data-password-toggle aria-controls="login-password">Показать пароль</button>
+            </div>
         </div>
         @if (HasError)
         {

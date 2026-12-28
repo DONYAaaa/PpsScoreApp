@@ -10,6 +10,8 @@
 
 <h1>Пользователи и преподаватели</h1>
 
+<PasswordDialog @ref="passwordDialog" />
+
 <div class="tabs">
     <button class="tab @(tab == Tab.Users ? "active" : "")" @onclick="() => tab = Tab.Users">
         Учётные записи@(loaded ? $" ({users.Count})" : "")
@@ -17,6 +19,7 @@
     <button class="tab @(tab == Tab.Teachers ? "active" : "")" @onclick="() => tab = Tab.Teachers">
         Преподаватели@(loaded ? $" ({teachers.Count})" : "")
     </button>
+    <button class="btn" disabled="@(!loaded)" @onclick="() => passwordDialog.OpenExport()">Логины и пароли в Excel</button>
 </div>
 
 @if (!loaded)
@@ -49,7 +52,7 @@ else if (tab == Tab.Users)
                 <th>Кафедра</th>
                 <th style="width:150px">Роль</th>
                 <th style="width:100px">Статус</th>
-                <th style="width:170px"></th>
+                <th style="width:240px"></th>
             </tr>
         </thead>
         <tbody>
@@ -81,6 +84,7 @@ else if (tab == Tab.Users)
                     <td>@(u.IsActive ? "активен" : "отключён")</td>
                     <td class="actions">
                         <button class="btn small" @onclick="() => OpenAccess(u)">Доступ</button>
+                        <button class="btn small" @onclick="() => passwordDialog.OpenUser(u)">Пароль</button>
                         <button class="btn small danger" @onclick="() => OpenDeleteUser(u)">Удалить</button>
                     </td>
                 </tr>
@@ -349,6 +353,7 @@ else
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    private PasswordDialog passwordDialog = default!;
 
     private enum Tab { Users, Teachers }
     private Tab tab = Tab.Users;

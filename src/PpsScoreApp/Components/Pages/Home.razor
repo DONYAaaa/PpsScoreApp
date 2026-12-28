@@ -14,7 +14,7 @@
 @* .sheet-page — колонка на всю высоту рабочей области: прокручивается только таблица *@
 <div class="sheet-page">
 
-<h1>Индивидуальные показатели работы преподавателя</h1>
+<h1 id="sheet-heading">Индивидуальные показатели работы преподавателя</h1>
 
 @if (busy)
 {
@@ -26,7 +26,7 @@
     </div>
 }
 
-<div class="toolbar">
+<div id="sheet-toolbar" class="toolbar">
     <div class="field field-teacher">
         <label>Преподаватель</label>
         @if (!loaded)
@@ -277,7 +277,7 @@ else if (selectedTeacherId == 0)
 }
 else
 {
-    <div class="totals-bar">
+    <div id="sheet-totals" class="totals-bar">
         @foreach (var sec in Enum.GetValues<WorkSection>())
         {
             var raw = SectionRaw(sec);

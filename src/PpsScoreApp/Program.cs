@@ -45,6 +45,7 @@ builder.Services.AddScoped<PdfExportService>();
 builder.Services.AddScoped<WordExportService>();
 builder.Services.AddScoped<ExportBundleService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<PasswordAdminService>();
 builder.Services.AddScoped<TeacherService>();
 builder.Services.AddScoped<CompletionService>();
 builder.Services.AddScoped<RemarkService>();

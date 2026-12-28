@@ -320,10 +320,29 @@ textarea.control { min-width: 320px; resize: vertical; }
 }
 .app-header .user-box .user-name { color: #dbe4f5; font-weight: 500; }
 .app-header .user-box form { margin: 0; }
+.app-header .sheet-panel-toggle {
+    display: none;
+    position: relative;
+    margin-left: 26px;
+    white-space: nowrap;
+}
+.app-header .sheet-panel-toggle::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 6px);
+    width: 22px;
+    height: 14px;
+    transform: translateY(-50%);
+    background: #fbbf24;
+    clip-path: polygon(0 36%, 65% 36%, 65% 0, 100% 50%, 65% 100%, 65% 64%, 0 64%);
+    pointer-events: none;
+}
+.app-shell:has(.sheet-scroll) .sheet-panel-toggle { display: inline-flex; }
 
 /* ---- login ---- */
 .login-card {
-    max-width: 360px;
+    width: min(100%, 390px);
     margin: 8vh auto 0;
     background: var(--panel);
     border: 1px solid var(--line);
@@ -338,6 +357,8 @@ textarea.control { min-width: 320px; resize: vertical; }
 .login-card form { display: flex; flex-direction: column; gap: 14px; }
 .login-card .control { width: 100%; min-width: 0; }
 .login-card .btn.big { width: 100%; }
+.login-password-field { display: flex; flex-direction: column; gap: 6px; }
+.login-password-field .btn { align-self: flex-end; }
 
 /* ---- sheet (таблица ввода) ---- */
 .grid.sheet td { vertical-align: middle; }
@@ -430,6 +451,14 @@ textarea.control { min-width: 320px; resize: vertical; }
     flex-direction: column;
 }
 .sheet-page > * { flex: 0 0 auto; }
+.app-shell:has(.sheet-panel-toggle[aria-expanded="false"]):has(.sheet-scroll) .page-wrap {
+    max-width: none;
+    padding: 8px 12px;
+}
+.app-shell:has(.sheet-panel-toggle[aria-expanded="false"]):has(.sheet-scroll)
+    .sheet-page > :is(#sheet-heading, #sheet-toolbar, #sheet-totals) {
+    display: none;
+}
 
 /* прокручиваемая область таблицы: шапка и заголовок раздела остаются видимыми */
 .sheet-scroll {
